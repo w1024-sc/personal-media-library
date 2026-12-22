@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: personal-media-library
+    runtime: docker
+    plan: free
+    envVars:
+      - key: MEDIA_USER
+        value: me
+      - key: MEDIA_PASS
+        generateValue: true
