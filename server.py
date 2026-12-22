@@ -22,6 +22,18 @@ class Handler(BaseHTTPRequestHandler):
     protocol_version = "HTTP/1.1"
     def log_message(self, *a): pass
 
+    def drain_body(self):
+        # Infuse sends a PROPFIND XML body; leaving it unread corrupts the
+        # next request on a keep-alive connection (HTTP 400).
+        try:
+            n = int(self.headers.get("Content-Length") or 0)
+        except ValueError:
+            n = 0
+        while n > 0:
+            chunk = self.rfile.read(min(65536, n))
+            if not chunk: break
+            n -= len(chunk)
+
     def authed(self) -> bool:
         if not USER: return True
         h = self.headers.get("Authorization", "")
@@ -45,12 +57,14 @@ class Handler(BaseHTTPRequestHandler):
         self.wfile.write(body)
 
     def do_OPTIONS(self):
+        self.drain_body()
         self.send_response(200)
         self.send_header("DAV", "1, 2")
         self.send_header("Allow", "OPTIONS, GET, HEAD, PROPFIND")
         self.send_header("Content-Length", "0"); self.end_headers()
 
     def do_PROPFIND(self):
+        self.drain_body()
         if not self.authed(): return self.deny()
         p = self.target()
         if p is None or not p.exists(): return self.deny(404)
