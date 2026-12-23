@@ -145,6 +145,7 @@ def materialize_library():
     dest.mkdir(parents=True, exist_ok=True)
     for name, url in json.loads(lib.read_text(encoding="utf-8")).items():
         f = dest / name
+        f.parent.mkdir(parents=True, exist_ok=True)
         if not f.exists(): f.write_text(url + "\n", encoding="utf-8")
 
 if __name__ == "__main__":
